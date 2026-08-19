@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>I Love You - Heart Animation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000012;
+      --fg: #f0ee60;
+      --accent: #ff3366;
+      --accent-soft: #eff0bA;
+      --glow: rgba(255, 51, 102, 0.5);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fira Code', monospace;
+    }
+
+    /* خلفية متوهجة */
+    .ambient {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60vw;
+      height: 60vh;
+      background: radial-gradient(circle, rgba(255, 51, 102, 0.25), transparent 70%);
+      transform: translate(-50%, -50%);
+      animation: ambientPulse 4s ease-in-out infinite;
+    }
+
+    @keyframes ambientPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.9; }
+    }
+
+    #heartCanvas {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* نص العنوان في الأعلى */
+    .signature {
+      position: fixed;
+      top: 5%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: sans-serif;
+      font-size: 1.5rem;
+      color: var(--accent-soft);
+      text-shadow: 0 0 10px var(--glow);
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* زرار بدء العرض */
+    #startButton {
+      position: fixed;
+      z-index: 100;
+      padding: 15px 30px;
+      font-size: 1.2rem;
+      font-family: sans-serif;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--glow);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    #startButton:hover {
+      transform: scale(1.08);
+      background: #ff1a53;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="ambient"></div>
+  <div class="signature">By Eng Anas Mohamed | I love You</div>
+  
+  <button id="startButton"> CLICK HERE 🎵</button>
+  
+  <canvas id="heartCanvas"></canvas>
+
+  <script>
+    // 1. إنشاء مولد صوت تلقائي عبر Web Audio API
+    let audioCtx;
+
+    function playMelody() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      
+      // نغمات بيانو/سينث هادئة متناسقة
+      const notes = [220, 261.63, 293.66, 329.63, 392.00, 440, 523.25];
+      let noteIndex = 0;
+
+      function playNextNote() {
+        if (!isDrawing) return;
+        
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        
+        osc.type = 'sine'; // صوت ناعم وهادي
+        osc.frequency.setValueAtTime(notes[noteIndex % notes.length], audioCtx.currentTime);
+        
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.2);
+
+        noteIndex++;
+        setTimeout(playNextNote, 400); // تكرار النغمات كل 400 مللي ثانية
+      }
+
+      playNextNote();
+    }
+
+    const startBtn = document.getElementById('startButton');
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const textToDraw = "I Love You ";
+    let progress = 0;
+    const speed = 0.003;
+    let isDrawing = false;
+
+    function getHeartPoint(t) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return { x, y };
+    }
+
+    function draw() {
+      if (!isDrawing) return;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const scale = Math.min(width, height) / 40;
+      const centerX = width / 2;
+      const centerY = height / 2 - 20;
+
+      ctx.font = '14px "Fira Code", monospace';
+      ctx.fillStyle = '#ff3366';
+      ctx.shadowColor = 'rgba(255, 51, 102, 0.8)';
+      ctx.shadowBlur = 12;
+
+      let charIndex = 0;
+      for (let t = 0; t < progress; t += 0.04) {
+        const point = getHeartPoint(t);
+        const nextPoint = getHeartPoint(t + 0.01);
+
+        const px = centerX + point.x * scale;
+        const py = centerY + point.y * scale;
+
+        const angle = Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x);
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+        ctx.fillText(textToDraw[charIndex % textToDraw.length], 0, 0);
+        ctx.restore();
+
+        charIndex++;
+      }
+
+      if (progress < Math.PI * 2) {
+        progress += speed;
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    // عند الضغط يختفي الزر وتبدأ الموسيقى والرسم فوراً
+    startBtn.addEventListener('click', () => {
+      startBtn.style.display = 'none';
+      isDrawing = true;
+      playMelody();
+      draw();
+    });
+  </script>
+</body>
+</html>
